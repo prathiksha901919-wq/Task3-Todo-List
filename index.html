@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 3 - To-Do App</title>
+
+  <style>
+    :root {
+      --bg-dark: linear-gradient(135deg, #0d1225, #1e385d);
+      --bg-light: #f3f4f6;
+      --text-dark: #ffffff;
+      --text-light: #111827;
+      --card-dark: rgba(255, 255, 255, 0.07);
+      --card-light: #ffffff;
+      --shadow-dark: 0 12px 30px rgba(0, 0, 0, 0.45);
+      --shadow-light: 0 12px 30px rgba(15, 23, 42, 0.18);
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 15px;
+      font-family: "Poppins", sans-serif;
+      text-align: center;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body.dark {
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    body.light {
+      background: var(--bg-light);
+      color: var(--text-light);
+    }
+
+    .container {
+      max-width: 480px;
+      margin: auto;
+      padding: 25px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      transition: background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+    }
+
+    body.dark .container {
+      background: var(--card-dark);
+      box-shadow: var(--shadow-dark);
+    }
+
+    body.light .container {
+      background: var(--card-light);
+      box-shadow: var(--shadow-light);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    #themeBtn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    body.dark #themeBtn {
+      background: #f9fafb;
+      color: #111827;
+    }
+
+    body.light #themeBtn {
+      background: #111827;
+      color: #f9fafb;
+    }
+
+    input {
+      width: 75%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    body.dark input {
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+    }
+
+    body.light input {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    button.add-btn {
+      padding: 12px 16px;
+      border: none;
+      background: #4d7cff;
+      color: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: 0.2s;
+    }
+
+    button.add-btn:hover {
+      background: #335dff;
+    }
+
+    ul {
+      margin-top: 15px;
+      list-style: none;
+      padding: 0;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    li {
+      margin: 6px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    body.dark li {
+      background: rgba(255, 255, 255, 0.10);
+      color: #e5e7eb;
+    }
+
+    body.light li {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    li.completed {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+
+    .delete {
+      background: crimson;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #fff;
+      margin-left: 10px;
+    }
+
+    .count {
+      margin-top: 10px;
+      font-size: 13px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-row">
+      <h2>Glassy To-Do</h2>
+      <button id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+
+    <input type="text" id="taskInput" placeholder="What needs to be done?">
+    <button class="add-btn" onclick="addTask()">Add</button>
+
+    <ul id="taskList"></ul>
+
+    <p class="count" id="taskCount">0 tasks</p>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    const taskList = document.getElementById("taskList");
+    const taskCount = document.getElementById("taskCount");
+    const themeBtn = document.getElementById("themeBtn");
+
+    // ----- THEME -----
+    function applyTheme(theme) {
+      document.body.classList.remove("light", "dark");
+      document.body.classList.add(theme);
+
+      if (theme === "light") {
+        themeBtn.textContent = "☀️ Light";
+      } else {
+        themeBtn.textContent = "🌙 Dark";
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.body.classList.contains("light") ? "light" : "dark";
+      const next = current === "light" ? "dark" : "light";
+      applyTheme(next);
+      localStorage.setItem("todoTheme", next);
+    }
+
+    // load theme on startup
+    const savedTheme = localStorage.getItem("todoTheme") || "dark";
+    applyTheme(savedTheme);
+
+    // ----- TODO LOGIC -----
+    function updateUI() {
+      taskList.innerHTML = "";
+      tasks.forEach((task, index) => {
+        let li = document.createElement("li");
+        li.className = task.completed ? "completed" : "";
+        li.innerHTML = `
+          <span onclick="toggleTask(${index})">${task.text}</span>
+          <span class="delete" onclick="deleteTask(${index}); event.stopPropagation();">X</span>
+        `;
+        taskList.appendChild(li);
+      });
+      taskCount.textContent = `${tasks.length} task${tasks.length !== 1 ? "s" : ""}`;
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const value = input.value.trim();
+      if (value === "") return;
+      tasks.push({ text: value, completed: false });
+      input.value = "";
+      updateUI();
+    }
+
+    function toggleTask(index) {
+      tasks[index].completed = !tasks[index].completed;
+      updateUI();
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      updateUI();
+    }
+
+    // Allow Enter key to add
+    document.getElementById("taskInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTask();
+    });
+
+    // initial render
+    updateUI();
+  </script>
+
+</body>
+</html>
